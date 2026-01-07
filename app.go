@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"strings"
 
 	"github.com/google/gopacket"
 	"github.com/google/gopacket/layers"
@@ -35,11 +36,26 @@ func main() {
 		ip := ipLayer.(*layers.IPv4)
 		dns := dnsLayer.(*layers.DNS)
 
+		// Collect the Answer IPs
+		var answers []string
+		for _, ans := range dns.Answers {
+			switch ans.Type {
+			case layers.DNSTypeA, layers.DNSTypeAAAA:
+				answers = append(answers, ans.IP.String())
+			}
+		}
+
+		answerStr := "?"
+		if len(answers) > 0 {
+			answerStr = strings.Join(answers, ", ")
+		}
+
 		for _, q := range dns.Questions {
 			fmt.Printf(
-				"[DNS] %s → %s\n",
+				"[DNS] %s → %s (%s)\n",
 				ip.SrcIP,
 				string(q.Name),
+				answerStr,
 			)
 		}
 	}
